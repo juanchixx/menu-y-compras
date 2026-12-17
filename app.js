@@ -470,7 +470,7 @@ function renderSemana(days) {
       }, p ? p.nombre : "—"));
     });
     card.appendChild(el("div", { class: "day-head" },
-      el("div", { class: "day-name" }, DIAS[d.getDay()], el("span", {}, shortDate(d)), k === hoy ? el("span", { class: "hoy" }, "Hoy") : null, climaDia(k)),
+      el("div", { class: "day-name" }, DIAS[d.getDay()].slice(0, 3), el("span", {}, shortDate(d)), k === hoy ? el("span", { class: "hoy" }, "Hoy") : null, climaDia(k)),
       cook));
 
     // el título se ve como texto suelto; el recuadro aparece solo al editarlo, y crece para mostrarlo entero
