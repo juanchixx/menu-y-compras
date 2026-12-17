@@ -473,25 +473,30 @@ function renderSemana(days) {
       el("div", { class: "day-name" }, DIAS[d.getDay()], el("span", {}, shortDate(d)), k === hoy ? el("span", { class: "hoy" }, "Hoy") : null, climaDia(k)),
       cook));
 
-    const plato = el("input", {
-      class: "plato", id: "plato-" + k, type: "text", placeholder: "¿Qué comemos?", "aria-label": "Plato",
+    // el título se ve como texto suelto; el recuadro aparece solo al editarlo, y crece para mostrarlo entero
+    const plato = el("textarea", {
+      class: "plato", id: "plato-" + k, rows: 1, placeholder: "¿Qué comemos?", "aria-label": "Plato",
+      oninput: e => { if (/\n/.test(e.target.value)) e.target.value = e.target.value.replace(/\s*\n\s*/g, " "); altoAuto(e.target); },
       onchange: e => { comida(k).plato = e.target.value.trim(); saveComida(k); },
       onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); document.getElementById("add-" + k).focus(); } }
     });
     plato.value = c.plato || "";
     card.appendChild(plato);
+    requestAnimationFrame(() => altoAuto(plato));
 
     const ul = el("ul", { class: "ings" });
     (c.ingredientes || []).forEach(ing => {
       const actualT = tipo(ing.tipo);
-      const chip = el("select", {
-        class: "chip", id: "tipo-" + k + "-" + ing.id, style: tvars(actualT), title: "Tocá para cambiar dónde se compra", "aria-label": "Dónde se compra " + nombreIng(ing),
+      // la etiqueta muestra las 3 primeras letras; el desplegable (invisible, encima) tiene los nombres completos
+      const sel = el("select", {
+        id: "tipo-" + k + "-" + ing.id, title: actualT.nombre + " · tocá para cambiar dónde se compra", "aria-label": "Dónde se compra " + nombreIng(ing),
         onchange: e => { ing.tipo = e.target.value; saveComida(k); }
       }, ...state.tipos.map(t => el("option", { value: t.id, selected: t.id === actualT.id }, t.nombre)));
+      const chip = el("span", { class: "chip", style: tvars(actualT) }, el("span", { "aria-hidden": "true" }, [...actualT.nombre].slice(0, 3).join("")), sel);
       ul.appendChild(el("li", { class: "ing" + (ing.comprado ? " bought" : "") },
         chip,
-        el("span", { class: "nm" }, nombreIng(ing), cantIng(ing) > 1 ? el("span", { class: "cant" }, " x" + cantIng(ing)) : null),
-        lapiz(nombreIng(ing), () => editar([{ k, ing }], [])),
+        el("button", { class: "nm", title: "Tocá para cambiar nombre o cantidad", "aria-label": "Editar " + nombreIng(ing), onclick: () => editar([{ k, ing }], []) },
+          nombreIng(ing), cantIng(ing) > 1 ? el("span", { class: "cant" }, " x" + cantIng(ing)) : null),
         el("button", {
           class: "x", "aria-label": "Quitar " + ing.nombre,
           onclick: () => { const cc = comida(k); cc.ingredientes = cc.ingredientes.filter(i => i.id !== ing.id); saveComida(k); }
@@ -930,6 +935,8 @@ function cabeza(tp, n) {
 
 // ---------- editar un producto de la lista ----------
 const LAPIZ = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>';
+function altoAuto(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }
+
 function lapiz(nombre, onclick) {
   const b = el("button", { class: "edit", "aria-label": "Editar " + nombre, title: "Cambiar nombre o cantidad", onclick: e => { e.preventDefault(); onclick(); } });
   b.innerHTML = LAPIZ;
